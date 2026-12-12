@@ -26,8 +26,9 @@ function showErr(el, msg) { const e = $(el); e.textContent = msg; e.style.displa
 function prepare() {
   setStatus('세는 도구를 내려받고 있어요… (처음 한 번만, 약 27MB)', 0.02);
   return initDetector((got, total) => {
-    const mb = (got / 1048576).toFixed(1);
-    setStatus(`세는 도구를 내려받고 있어요… ${mb}MB${total ? ' / ' + (total / 1048576).toFixed(0) + 'MB' : ''}`, total ? got / total * 0.95 : 0.5);
+    if (got < 0) { setStatus('거의 다 됐어요. 세는 도구를 여는 중이에요…', 0.7); return; }
+    const mb = (Math.min(got, total) / 1048576).toFixed(1);
+    setStatus(`세는 도구를 내려받고 있어요… ${mb} / ${(total / 1048576).toFixed(1)}MB`, Math.min(1, got / total) * 0.6);
   }).then(() => {
     ready = true;
     setStatus('준비됐어요. 사진을 찍거나 골라 주세요.', 1);

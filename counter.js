@@ -17,7 +17,10 @@ const pending = new Map();
 async function fetchModel(url, onProgress) {
   const res = await fetch(url);
   if (!res.ok) throw new Error('모델 파일을 받지 못했어요 (' + res.status + ')');
-  const total = Number(res.headers.get('Content-Length')) || 0;
+  // 서버가 압축해서 보내면 Content-Length가 실제 크기보다 작다 → 알려진 크기를 쓴다
+  const MODEL_BYTES = 12265630;
+  const len = Number(res.headers.get('Content-Length')) || 0;
+  const total = res.headers.get('Content-Encoding') || !len ? MODEL_BYTES : len;
   if (!res.body || !res.body.getReader) return new Uint8Array(await res.arrayBuffer());
   const reader = res.body.getReader();
   const parts = []; let got = 0;
@@ -58,6 +61,7 @@ export function initDetector(onProgress) {
   const base = new URL('.', import.meta.url);
   readyPromise = (async () => {
     const model = await fetchModel(new URL('model/yolo-head-nano.onnx', base).href, onProgress);
+    onProgress && onProgress(-1, 0); // 다 받음 → 실행 파일 여는 중
     const n = Math.max(1, Math.min(2, (navigator.hardwareConcurrency || 2) - 1));
     workers = [await startWorker(base, model)];
     for (let i = 1; i < n; i++) {
