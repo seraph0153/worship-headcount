@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>예배 인원 세기</title>
+<meta name="description" content="예배당을 뒤에서 찍은 사진 한 장으로 머릿수를 세는 도구. 사진은 휴대폰 밖으로 나가지 않아요.">
+<meta name="theme-color" content="#0b5258">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="인원 세기">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f7f6,#0d1516);--card:light-dark(#ffffff,#162223);--ink:light-dark(#13201f,#e8f0ef);
+  --mute:light-dark(#566664,#9fb2b0);--line:light-dark(#d8e2e0,#2a3a3b);
+  --teal:#0b5258;--teal2:light-dark(#0e6a71,#6fc9cf);--lime:#d9f74a;--sky:#38c6ff;--red:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+header{background:var(--teal);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 16px}
+header h1{margin:0;font-size:24px;line-height:1.15;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:#cfe7e8;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+.big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;text-align:center}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.btn.main{background:var(--teal);border-color:var(--teal);color:#fff;min-height:56px;font-size:17px}
+.big .btn.main{flex-direction:column;gap:6px;min-height:96px;font-size:18px}
+.big .btn svg{width:28px;height:28px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:22px;height:22px;flex:none}
+.note{color:var(--mute);font-size:14px;margin:10px 2px 0}
+.status{display:flex;align-items:center;gap:10px;margin:14px 2px 0;font-size:14px;color:var(--mute)}
+.bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--teal2)}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px}
+section.card h2{font-size:16px;margin:0 0 6px}
+ol{margin:0;padding-left:20px}ol li{margin:3px 0}
+#hist{list-style:none;margin:0;padding:0}
+#hist li{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0}
+#hist li:first-child{border-top:0}
+#hist b{font-variant-numeric:tabular-nums}
+/* 결과 화면 */
+#result{display:none}
+.countbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.count{font-size:46px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.count small{font-size:20px;font-weight:700;margin-left:2px}
+.parts{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.viewer{position:relative;height:min(62vh,560px);border-radius:14px;overflow:hidden;background:#0a0f10;touch-action:none;user-select:none;-webkit-user-select:none}
+.viewer canvas{display:block;width:100%;height:100%}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;font-weight:700;cursor:pointer}
+.busy{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,12,13,.62);color:#fff;font-weight:600;text-align:center;padding:20px}
+.busy .bar{flex:none;width:min(320px,80%);background:rgba(255,255,255,.25)}
+.busy .bar i{background:var(--lime)}
+.help{margin:10px 2px 0;font-size:14px;color:var(--mute)}
+.help b{color:var(--ink)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;border:2px solid #111}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row .btn{flex:1 1 140px}
+.sens{margin-top:14px}
+.sens label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.sens input{width:100%;height:44px;accent-color:var(--teal2)}
+.err{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:light-dark(#fff1ef,#3a1714);color:light-dark(#8a1d12,#ffb4ab);font-size:14px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>예배 인원 세기</h1>
+  <p>뒤에서 찍은 사진 한 장으로 머릿수를 세요</p>
+</header>
+<main>
+  <div id="start">
+    <div class="big">
+      <button class="btn main" id="btnCam" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>
+        사진 찍기</button>
+      <button class="btn main" id="btnPick" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>
+        앨범에서 고르기</button>
+    </div>
+    <input type="file" id="fileCam" accept="image/*" capture="environment">
+    <input type="file" id="filePick" accept="image/*">
+    <div class="status" id="status"><span id="statusText" style="flex:1">세는 도구를 준비하고 있어요…</span><div class="bar" id="loadWrap" aria-hidden="true" style="flex:0 0 30%"><i id="loadBar"></i></div></div>
+    <p class="note">사진은 이 휴대폰 안에서만 세고, 어디로도 보내지 않아요.</p>
+    <div class="err" id="err" role="alert"></div>
+
+    <section class="card">
+      <h2>잘 세지는 사진</h2>
+      <ol>
+        <li>예배당 맨 뒤 가운데에서, 되도록 높이 들고 찍어요.</li>
+        <li>휴대폰을 가로로 들고, 흔들리지 않게 찍어요.</li>
+        <li>너무 넓으면 왼쪽·오른쪽 두 장으로 나눠 따로 세요.</li>
+      </ol>
+    </section>
+
+    <section class="card" id="histCard" hidden>
+      <h2>최근 기록</h2>
+      <ul id="hist"></ul>
+      <button class="btn" type="button" id="btnClear" style="margin-top:10px;width:100%;min-height:44px;font-weight:500">기록 지우기</button>
+    </section>
+  </div>
+
+  <div id="result">
+    <div class="countbar">
+      <div class="count" aria-live="polite"><span id="count">0</span><small>명</small></div>
+      <div class="parts" id="parts"></div>
+    </div>
+    <div class="viewer" id="viewer">
+      <canvas id="cv" aria-label="센 위치가 표시된 사진"></canvas>
+      <div class="zoom">
+        <button type="button" id="zIn" aria-label="크게 보기">+</button>
+        <button type="button" id="zOut" aria-label="작게 보기">−</button>
+        <button type="button" id="zFit" aria-label="사진 전체 보기" style="font-size:15px">전체</button>
+      </div>
+      <div class="busy" id="busy"><div id="busyText">세는 중…</div><div class="bar"><i id="busyBar"></i></div></div>
+    </div>
+    <p class="help"><span class="dot" style="background:var(--lime)"></span> 자동으로 센 머리 · <span class="dot" style="background:var(--sky)"></span> 직접 더한 머리 · <span style="color:var(--red);font-weight:800">×</span> 뺀 표시<br>
+      <b>빈 곳을 누르면 한 명 더하고, 표시를 누르면 빼요.</b> 두 손가락으로 벌리면 크게 볼 수 있어요.</p>
+    <div class="row">
+      <button class="btn" type="button" id="btnUndo" disabled>되돌리기</button>
+      <button class="btn" type="button" id="btnMarks">표시 숨기기</button>
+      <button class="btn" type="button" id="btnReset">처음 센 대로</button>
+    </div>
+    <div class="sens">
+      <label for="sens"><span>적게 세기</span><span id="sensVal">보통</span><span>많이 세기</span></label>
+      <input type="range" id="sens" min="0" max="8" step="1" value="4">
+    </div>
+    <div class="row">
+      <button class="btn main" type="button" id="btnSave">결과 사진 저장</button>
+      <button class="btn" type="button" id="btnNew">새 사진</button>
+    </div>
+    <div class="err" id="err2" role="alert"></div>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
