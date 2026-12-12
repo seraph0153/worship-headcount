@@ -1,6 +1,6 @@
 // 한 번 받은 파일을 휴대폰에 보관해, 다음부터 빨리 열리고 인터넷 없이도 쓰게 한다.
 // 사진은 여기에 저장하지 않는다.
-const VER = 'v2';      // 화면 파일 판 (고치면 올린다)
+const VER = 'v3';      // 화면 파일 판 (고치면 올린다)
 const BIGVER = 'm1';   // 모델·실행 파일 판 (바뀔 때만 올린다)
 const BIG = ['model/yolo-head-nano.onnx', 'ort/ort-wasm-simd-threaded.wasm', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort.wasm.min.js'];
 const SHELL = ['./', 'index.html', 'app.js', 'counter.js', 'detect-worker.js', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png'];
